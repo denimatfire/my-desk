@@ -1,0 +1,6 @@
+# Never commit personal data or secrets
+mydesk-backup-*.json
+*.ics
+*.csv
+.env
+.DS_Store
