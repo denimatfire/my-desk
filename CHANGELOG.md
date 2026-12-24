@@ -2,6 +2,12 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.1 (2026-12-24)
+
+- My Book is now part of My Desk: job tracker, interview practice, notes, CVs, assignments and recruiters, in its own section of the menu
+- My Book saves to the same account as the rest of My Desk and syncs between your devices
+- CV PDFs keep their proper fonts in your own app
+
 ## 2.0 (2026-12-09)
 
 - Your own app: install My Desk on iPhone, iPad and laptops from your own web address

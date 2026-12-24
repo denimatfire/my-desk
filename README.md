@@ -1,6 +1,6 @@
 # My Desk
 
-A personal organiser that runs as an installable web app: tasks and follow-ups (including repeating tasks), credit card bills (slots and payment methods), insurance premiums (grace periods), calendar, wishlist with price comparison, goals, daily checklist, reading tracker, quotes, investment portfolio, activities, and password-protected notes.
+A personal organiser that runs as an installable web app: tasks and follow-ups (including repeating tasks), credit card bills (slots and payment methods), insurance premiums (grace periods), calendar, wishlist with price comparison, goals, daily checklist, reading tracker, quotes, investment portfolio, activities, password-protected notes, and My Book (job search: jobs as stage tracks, interview practice, study notes, CVs with Word and PDF export, assignments, recruiters).
 
 **First time? Follow [SETUP.md](SETUP.md).**
 
@@ -15,6 +15,8 @@ A personal organiser that runs as an installable web app: tasks and follow-ups (
 | File | What it is |
 |---|---|
 | `index.html` | The whole app |
+| `book.html` | My Book, opened from the My Book section and saving to the same account |
+| `book-fonts.json` | Open fonts (Carlito, Caladea, Liberation) for CV PDFs |
 | `config.js` | Your Supabase URL and publishable key (safe to publish) |
 | `manifest.webmanifest`, `icons/` | App name and icons for installing |
 | `sw.js` | Offline support and notifications |

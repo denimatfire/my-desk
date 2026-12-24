@@ -291,7 +291,7 @@ body.ro .chk-item{pointer-events:none}
 /* ================= Colour & depth layer (v1.18) ================= */
 :root{
   --c-today:#E3A008; --c-tasks:#0E9F8A; --c-pay:#2F5D8A; --c-cal:#2F6FE0; --c-wish:#E8590C; --c-check:#2F9E44;
-  --c-goals:#D6336C; --c-books:#0C8599; --c-inv:#087F5B; --c-quotes:#9C36B5; --c-act:#D97706; --c-vault:#475569; --c-backup:#5B6B82;
+  --c-goals:#D6336C; --c-books:#0C8599; --c-inv:#087F5B; --c-quotes:#9C36B5; --c-act:#D97706; --c-vault:#475569; --c-backup:#5B6B82; --c-mybook:#3B5BDB;
   --accent:var(--c-today); --accent-soft:color-mix(in srgb,var(--accent) 14%,transparent);
   --bg:#EDF1F7; --line:#DCE2EA;
   --shadow-s:0 1px 2px rgba(22,34,58,.06),0 2px 6px rgba(22,34,58,.05);
@@ -300,19 +300,19 @@ body.ro .chk-item{pointer-events:none}
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
   --c-today:#F2C230; --c-tasks:#3CC7AE; --c-pay:#8DB3DE; --c-cal:#6E9CF5; --c-wish:#FF8A4C; --c-check:#5FCB74;
-  --c-goals:#F06C9B; --c-books:#3BC9DB; --c-inv:#38D9A9; --c-quotes:#DA77F2; --c-act:#F5A524; --c-vault:#94A3B8; --c-backup:#9AA8BC;
+  --c-goals:#F06C9B; --c-books:#3BC9DB; --c-inv:#38D9A9; --c-quotes:#DA77F2; --c-act:#F5A524; --c-vault:#94A3B8; --c-backup:#9AA8BC; --c-mybook:#91A7FF;
   --bg:#0F141B; --line:#27313D; --side-a:#0B111C; --side-b:#121D30; --side-ink:#AFBBD0;
   --shadow-s:0 1px 2px rgba(0,0,0,.35); --shadow-m:0 2px 6px rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.28);
 }}
 :root[data-theme="dark"]{
   --c-today:#F2C230; --c-tasks:#3CC7AE; --c-pay:#8DB3DE; --c-cal:#6E9CF5; --c-wish:#FF8A4C; --c-check:#5FCB74;
-  --c-goals:#F06C9B; --c-books:#3BC9DB; --c-inv:#38D9A9; --c-quotes:#DA77F2; --c-act:#F5A524; --c-vault:#94A3B8; --c-backup:#9AA8BC;
+  --c-goals:#F06C9B; --c-books:#3BC9DB; --c-inv:#38D9A9; --c-quotes:#DA77F2; --c-act:#F5A524; --c-vault:#94A3B8; --c-backup:#9AA8BC; --c-mybook:#91A7FF;
   --bg:#0F141B; --line:#27313D; --side-a:#0B111C; --side-b:#121D30; --side-ink:#AFBBD0;
   --shadow-s:0 1px 2px rgba(0,0,0,.35); --shadow-m:0 2px 6px rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.28);
 }
 body[data-view="today"]{--accent:var(--c-today)} body[data-view="tasks"]{--accent:var(--c-tasks)} body[data-view="pay"]{--accent:var(--c-pay)}
 body[data-view="cal"]{--accent:var(--c-cal)} body[data-view="wish"]{--accent:var(--c-wish)} body[data-view="check"]{--accent:var(--c-check)}
-body[data-view="goals"]{--accent:var(--c-goals)} body[data-view="books"]{--accent:var(--c-books)} body[data-view="quotes"]{--accent:var(--c-quotes)} body[data-view="inv"]{--accent:var(--c-inv)} body[data-view="act"]{--accent:var(--c-act)} body[data-view="vault"]{--accent:var(--c-vault)} body[data-view="backup"]{--accent:var(--c-backup)}
+body[data-view="goals"]{--accent:var(--c-goals)} body[data-view="books"]{--accent:var(--c-books)} body[data-view="quotes"]{--accent:var(--c-quotes)} body[data-view="inv"]{--accent:var(--c-inv)} body[data-view="act"]{--accent:var(--c-act)} body[data-view="vault"]{--accent:var(--c-vault)} body[data-view="backup"]{--accent:var(--c-backup)} body[data-view="mybook"]{--accent:var(--c-mybook)}
 body{background-color:var(--bg);
   background-image:radial-gradient(900px 340px at 85% -80px, color-mix(in srgb,var(--accent) 22%,transparent), transparent 70%),
                    radial-gradient(700px 300px at -10% 0, color-mix(in srgb,var(--c-cal) 10%,transparent), transparent 70%);
@@ -924,12 +924,19 @@ body.locked{overflow:hidden}
 .auth-links{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
 .steps{padding-left:22px;line-height:1.8} .steps li{margin-bottom:4px}
 @media (display-mode: standalone){ .tabbar{padding-bottom:max(env(safe-area-inset-bottom,0px),8px)} }
+/* My Book: its own page, kept loaded while you move around My Desk */
+#bookpane{flex:1;min-width:0;height:100vh;height:100dvh;position:sticky;top:0}
+#bookpane iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+body[data-view="mybook"] main{display:none}
+html:has(body[data-view="mybook"]),body[data-view="mybook"]{overflow:hidden}
+@media (max-width:899px){ body[data-view="mybook"] .tabbar{display:none} #bookpane{padding-top:env(safe-area-inset-top,0px)} }
 </style>
 </head>
 <body>
 <div class="app">
   <nav class="side" id="side" aria-label="Sections"></nav>
   <main id="main" tabindex="-1"></main>
+  <div id="bookpane" hidden></div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
 <div id="modal-root"></div>
@@ -952,6 +959,7 @@ const I = {
   chk:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.7 2.7L16.5 9"/></svg>',
   goal:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>',
   act:'<svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+  jobs:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/></svg>',
   vault:'<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/></svg>',
   backup:'<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
@@ -970,6 +978,7 @@ const VIEWS = [
   {id:'quotes',label:'Quotes',icon:'quote'},
   {id:'inv',label:'Investments',icon:'inv'},
   {id:'act',label:'Activities',icon:'act'},
+  {id:'mybook',label:'My Book',icon:'jobs'},
   {id:'vault',label:'Secure notes',icon:'vault'},
   {id:'backup',label:'Backup & settings',icon:'backup'}
 ];
@@ -977,10 +986,11 @@ const MOBILE_TABS = ['today','tasks','pay','cal','more'];
 
 /* ---------- Version ---------- */
 // Bump APP_VERSION with every change. DATA_VERSION changes only when the saved data format changes.
-const APP_VERSION = '2.0';
-const APP_DATE = '2026-12-09';
+const APP_VERSION = '2.1';
+const APP_DATE = '2026-12-24';
 const DATA_VERSION = 2;
 const CHANGELOG = [
+  ['2.1','2026-12-24',['My Book is now part of My Desk: job tracker, interview practice, notes, CVs, assignments and recruiters, in its own section of the menu','My Book saves to the same account as the rest of My Desk and syncs between your devices','CV PDFs keep their proper fonts in your own app']],
   ['2.0','2026-12-09',['Your own app: install My Desk on iPhone, iPad and laptops from your own web address','Data in your own Supabase database with sign-in, live sync between devices and offline use','Real phone notifications: a morning summary of bills, premiums and tasks, and an evening checklist nudge','The same file still works as the Claude link']],
   ['1.42','2026-10-25',['RDs: every RD now has an Update button, including those without a monthly instalment','Editing an RD amount marks it as updated for the month','Each RD shows when it was last updated']],
   ['1.41','2026-10-25',['Payment methods are managed from Backup & settings only (removed from the Payments page)']],
@@ -1195,6 +1205,7 @@ function watchDoc(k, ref, legacy){
 
 /* ---------- Own database (Supabase), used when the app runs outside Claude ---------- */
 const SB = { client:null, user:null, subs:{}, channel:null, cfg:null };
+window.SB = SB;
 function sbConfig(){
   const c = window.MYDESK_CONFIG || {}; let url = c.supabaseUrl, key = c.supabaseKey || c.supabaseAnonKey;
   if (!url || /YOUR-PROJECT/.test(url)){ try{ const o = JSON.parse(localStorage.getItem('mydesk:sbcfg')||'null'); if (o){ url = o.url; key = o.key; } }catch(e){} }
@@ -1245,7 +1256,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && SB
 async function sbSignOut(){
   confirmBox('Sign out?', 'Your data stays safe in your database. This device forgets it until you sign in again.', 'Sign out', async () => {
     flushAll(); try{ await SB.client.auth.signOut(); }catch(e){}
-    try{ Object.keys(localStorage).filter(k=>k.startsWith('mydesk:') && !/theme|style/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+    try{ Object.keys(localStorage).filter(k=>(k.startsWith('mydesk:') && !/theme|style/.test(k)) || k.startsWith('interview-desk')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
     location.reload();
   });
 }
@@ -1429,10 +1440,20 @@ if (!VIEWS.some(v=>v.id===view)) view = 'today';
 const ui = { taskFilter:'open', taskType:'all', paySeg:'cards', wishSeg:'want', calMonth:null, calDay:today(), q:'' };
 function go(v){ view = v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); }
 
+/* My Book lives in book.html. It opens inside My Desk and saves to the same place:
+   your Supabase account in your own app, or your Claude account in the Claude version. */
+function bookPane(){
+  const pane = document.getElementById('bookpane'); if (!pane) return;
+  const on = view === 'mybook'; pane.hidden = !on;
+  if (on && !pane.firstChild && (!SB.client || SB.user)){
+    const f = document.createElement('iframe'); f.src = 'book.html'; f.title = 'My Book'; f.setAttribute('allow', 'clipboard-write');
+    pane.appendChild(f);
+  }
+}
 function renderNav(){
   const n = alertCount();
   const b = n ? `<span class="badge" aria-label="${n} due">${n}</span>` : '';
-  $('#side').innerHTML = `<div class="brand">My Desk</div><button class="side-search" data-act="gsearch"><span class="ico">${I.search}</span>Search<kbd>Ctrl K</kbd></button>` + VIEWS.filter(v => !(RO && v.id==='vault')).map(v =>
+  $('#side').innerHTML = `<div class="brand">My Desk</div><button class="side-search" data-act="gsearch"><span class="ico">${I.search}</span>Search<kbd>Ctrl K</kbd></button>` + VIEWS.filter(v => !(RO && (v.id==='vault' || v.id==='mybook'))).map(v =>
     `<button data-go="${v.id}" data-nav="${v.id}" ${view===v.id?'aria-current="page"':''}><span class="ico">${I[v.icon]}</span>${v.label}${v.id==='today'?b:''}</button>`).join('')
     + `<div class="sync"><div id="sync">${statusText()}</div><button class="btn small ghost" data-act="changelog" style="padding:4px 0;min-height:0;color:var(--muted);font-weight:400">Version ${APP_VERSION}</button></div>`;
   const moreActive = !['today','tasks','pay','cal'].includes(view);
@@ -1443,11 +1464,13 @@ function renderNav(){
   }).join('');
 }
 function render(){
+  if (RO && (view==='vault' || view==='mybook')) view = 'today';
   renderNav();
-  if (RO && view==='vault') view = 'today';
   document.body.dataset.view = view;
   $('#main').classList.toggle('wide', (view==='pay' && layoutOf('layoutPay')==='table') || (view==='wish' && layoutOf('layoutWish')==='table') || (view==='inv' && layoutOf('layoutInv')==='table'));
   if (view==='backup' && SB.user && !ui.pushChecking){ ui.pushChecking = true; pushState().then(st => { ui.pushChecking = false; if (st !== ui.pushSt){ ui.pushSt = st; const slot = document.getElementById('push-slot'); if (slot) slot.innerHTML = pushCard(st); } }); }
+  bookPane();
+  if (view==='mybook') return;
   const fn = { today:vToday, tasks:vTasks, pay:vPay, cal:vCal, wish:vWish, goals:vGoals, books:vBooks, quotes:vQuotes, inv:vInv, check:vCheck, act:vAct, vault:vVault, backup:vBackup }[view];
   $('#main').innerHTML = (RO ? `<div class="alert"><b>View only.</b> This is a shared copy. Only the owner can add or change things. Secure notes are not shared.</div>` : '') + fn();
   const h1 = document.querySelector('#main .page-h h1'); const vv = VIEWS.find(x=>x.id===view); if (h1 && vv) h1.insertAdjacentHTML('afterbegin', `<span class="h-chip" aria-hidden="true">${I[vv.icon]}</span>`);
@@ -3321,7 +3344,7 @@ document.addEventListener('click', async ev => {
     case 'goal-log5': closeModal(); goalLog(byId(S.goals,id), 5); break;
     case 'changelog': closeModal(); showChangelog(); break;
     case 'more': openModal(`<div class="sheet-h"><h2 id="m-title">More</h2><button class="btn ghost" data-act="close">Close</button></div>
-      <div class="list">${VIEWS.slice(4).filter(v => !(RO && v.id==='vault')).map(v=>`<div class="row"><button class="main" data-go="${v.id}"><div class="t" style="display:flex;gap:10px;align-items:center"><span class="ico">${I[v.icon]}</span>${v.label}</div></button></div>`).join('')}</div>`); break;
+      <div class="list">${VIEWS.slice(4).filter(v => !(RO && (v.id==='vault' || v.id==='mybook'))).map(v=>`<div class="row"><button class="main" data-go="${v.id}"><div class="t" style="display:flex;gap:10px;align-items:center"><span class="ico">${I[v.icon]}</span>${v.label}</div></button></div>`).join('')}</div>`); break;
     case 'task-new': taskForm(null); break;
     case 'task-new-on': taskForm(null, {due:b.dataset.date}); break;
     case 'task-edit': closeModal(); taskForm(T()); break;
