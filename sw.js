@@ -1,6 +1,6 @@
 /* My Desk service worker: offline app shell and phone notifications.
    Bump CACHE when you publish a new version so devices pick it up. */
-const CACHE = 'mydesk-2.1';
+const CACHE = 'mydesk-2.1.1';
 const SHELL = ['./', 'index.html', 'book.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

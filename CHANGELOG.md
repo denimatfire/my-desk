@@ -2,6 +2,11 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.1.1 (2026-12-25)
+
+- My Book on a computer or tablet: My Desk is now in the My Book menu, so you can always get back
+- The left menu scrolls when the window is short, so every section can be reached
+
 ## 2.1 (2026-12-24)
 
 - My Book is now part of My Desk: job tracker, interview practice, notes, CVs, assignments and recruiters, in its own section of the menu
