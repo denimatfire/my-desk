@@ -1,10 +1,10 @@
 /* My Desk service worker: offline app shell and phone notifications.
    Bump CACHE when you publish a new version so devices pick it up. */
-const CACHE = 'mydesk-2.1.1';
+const CACHE = 'mydesk-2.1.2';
 const SHELL = ['./', 'index.html', 'book.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('mydesk-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (isPage){                                                      // network first, so updates arrive; cache when offline
     const book = /book\.html$/.test(url.pathname);                  // My Book's page is kept under its own name
     const key = book ? 'book.html' : req.mode === 'navigate' ? 'index.html' : req;
-    e.respondWith(fetch(req).then(r => { if (r.ok){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; })
       .catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || (book ? r : caches.match('./')))));
     return;
   }

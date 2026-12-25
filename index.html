@@ -925,11 +925,11 @@ body.locked{overflow:hidden}
 .steps{padding-left:22px;line-height:1.8} .steps li{margin-bottom:4px}
 @media (display-mode: standalone){ .tabbar{padding-bottom:max(env(safe-area-inset-bottom,0px),8px)} }
 /* My Book: its own page, kept loaded while you move around My Desk */
-#bookpane{flex:1;min-width:0;height:100vh;height:100dvh;position:sticky;top:0}
+#bookpane{flex:1;min-width:0;height:100vh;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));position:sticky;top:0}
 #bookpane iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 body[data-view="mybook"] main{display:none}
 html:has(body[data-view="mybook"]),body[data-view="mybook"]{overflow:hidden}
-@media (max-width:899px){ body[data-view="mybook"] .tabbar{display:none} #bookpane{padding-top:env(safe-area-inset-top,0px)} }
+@media (max-width:899px){ body[data-view="mybook"] .tabbar{display:none} #bookpane{position:fixed;inset:0;width:auto;height:auto;z-index:10} }
 </style>
 </head>
 <body>
@@ -986,10 +986,11 @@ const MOBILE_TABS = ['today','tasks','pay','cal','more'];
 
 /* ---------- Version ---------- */
 // Bump APP_VERSION with every change. DATA_VERSION changes only when the saved data format changes.
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const APP_DATE = '2026-12-25';
 const DATA_VERSION = 2;
 const CHANGELOG = [
+  ['2.1.2','2026-12-25',['Updates arrive straight away: My Desk and My Book always load the same, newest version','My Book fills the whole screen on phones and tablets, with no blank strip at the top and its bottom bar fully visible']],
   ['2.1.1','2026-12-25',['My Book on a computer or tablet: My Desk is now in the My Book menu, so you can always get back','The left menu scrolls when the window is short, so every section can be reached']],
   ['2.1','2026-12-24',['My Book is now part of My Desk: job tracker, interview practice, notes, CVs, assignments and recruiters, in its own section of the menu','My Book saves to the same account as the rest of My Desk and syncs between your devices','CV PDFs keep their proper fonts in your own app']],
   ['2.0','2026-12-09',['Your own app: install My Desk on iPhone, iPad and laptops from your own web address','Data in your own Supabase database with sign-in, live sync between devices and offline use','Real phone notifications: a morning summary of bills, premiums and tasks, and an evening checklist nudge','The same file still works as the Claude link']],
@@ -1443,12 +1444,22 @@ function go(v){ view = v; try{ history.replaceState(null,'','#'+v); }catch(e){} 
 
 /* My Book lives in book.html. It opens inside My Desk and saves to the same place:
    your Supabase account in your own app, or your Claude account in the Claude version. */
+/* On phones and tablets My Book fills the whole screen, so tell it how much the notch and home bar take */
+function bookInsets(){
+  const f = document.querySelector('#bookpane iframe'); if (!f) return;
+  try{
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(d); const c = getComputedStyle(d), full = innerWidth < 900, root = f.contentDocument.documentElement;
+    root.style.setProperty('--sat', full ? c.paddingTop : '0px'); root.style.setProperty('--sab', full ? c.paddingBottom : '0px'); d.remove();
+  }catch(e){}
+}
+addEventListener('resize', bookInsets);
 function bookPane(){
   const pane = document.getElementById('bookpane'); if (!pane) return;
   const on = view === 'mybook'; pane.hidden = !on;
   if (on && !pane.firstChild && (!SB.client || SB.user)){
-    const f = document.createElement('iframe'); f.src = 'book.html'; f.title = 'My Book'; f.setAttribute('allow', 'clipboard-write');
-    pane.appendChild(f);
+    const f = document.createElement('iframe'); f.src = window.claude ? 'book.html' : 'book.html?v=' + APP_VERSION; f.title = 'My Book'; f.setAttribute('allow', 'clipboard-write');
+    f.addEventListener('load', bookInsets); pane.appendChild(f);
   }
 }
 function renderNav(){

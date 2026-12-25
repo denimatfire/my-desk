@@ -2,6 +2,11 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.1.2 (2026-12-25)
+
+- Updates arrive straight away: My Desk and My Book always load the same, newest version
+- My Book fills the whole screen on phones and tablets, with no blank strip at the top and its bottom bar fully visible
+
 ## 2.1.1 (2026-12-25)
 
 - My Book on a computer or tablet: My Desk is now in the My Book menu, so you can always get back
