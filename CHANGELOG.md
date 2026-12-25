@@ -2,6 +2,12 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.2 (2026-12-25)
+
+- My Book: group practice questions into sections, and practise one section at a time
+- My Book: add several questions at once, one on each line
+- My Book: assignments open as a clean reading page, with an Edit button
+
 ## 2.1.2 (2026-12-25)
 
 - Updates arrive straight away: My Desk and My Book always load the same, newest version
