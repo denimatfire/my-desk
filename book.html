@@ -12,8 +12,9 @@
 (function(){
   var P = null;
   try { if (window.parent !== window && window.parent.location.origin === location.origin) P = window.parent; } catch (e) {}
-  window.MYBOOK_EMBED = !!P;
-  if (P) document.documentElement.classList.add('embed');
+  window.MYBOOK_EMBED = true; window.__mbTop = !P && !window.claude;
+  document.documentElement.classList.add('embed');
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
   if (P && P.claude && typeof P.claude.use === 'function') {
     /* Claude's database takes only data made by My Desk's own page, so each value is copied into that page first */
     var toP = function(v){ return v === undefined ? v : P.JSON.parse(JSON.stringify(v)); };
@@ -44,8 +45,32 @@
     }); } };
     return;
   }
-  if (!P || !P.SB || !P.SB.client) return;
-  var sb = P.SB.client, uid = function(){ return P.SB.user && P.SB.user.id; };
+  if (P && (!P.SB || !P.SB.client)) return;
+  if (!P && window.claude) return;
+  var sb = P ? P.SB.client : null, me = P ? null : localUser(), uid = function(){ return P ? P.SB.user && P.SB.user.id : me; };
+  /* On its own page: same sign-in and same database as My Desk */
+  function localUser(){ try { var a = JSON.parse(localStorage.getItem('mydesk-auth') || 'null'); return a && a.user && a.user.id || null; } catch (e) { return null; } }
+  function script(src){ return new Promise(function(ok, no){ var x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); }
+  if (!P) try {                                       /* never mix two people's data on a shared device */
+    var was = localStorage.getItem('interview-desk.owner');
+    if (me && was && was !== me) Object.keys(localStorage).filter(function(k){ return k.indexOf('interview-desk') === 0; }).forEach(function(k){ localStorage.removeItem(k); });
+    if (me) localStorage.setItem('interview-desk.owner', me);
+  } catch (e) {}
+  window.__mbUser = me;
+  async function connect(){
+    if (sb) return true;
+    if (!window.MYDESK_CONFIG) await script('config.js');
+    var c = window.MYDESK_CONFIG || {}, url = c.supabaseUrl, key = c.supabaseKey || c.supabaseAnonKey;
+    if (!url || /YOUR-PROJECT/.test(url)) { try { var o = JSON.parse(localStorage.getItem('mydesk:sbcfg') || 'null'); if (o) { url = o.url; key = o.key; } } catch (e) {} }
+    if (!url || !key || /YOUR-PROJECT/.test(url)) return false;
+    if (!window.supabase) await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    var cl = window.supabase.createClient(url.replace(/\/+$/, ''), key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'mydesk-auth' } });
+    var res = await cl.auth.getSession(), ses = res.data && res.data.session;
+    if (!ses) { if (navigator.onLine && !res.error) location.replace('./'); return false; }   /* not signed in: My Desk has the sign-in screen */
+    if (me && me !== ses.user.id) { location.reload(); return false; }
+    me = ses.user.id; try { localStorage.setItem('interview-desk.owner', me); } catch (e) {}
+    sb = cl; return true;
+  }
   var pfx = function(t){ return 'book/' + t + '/'; };
   function fail(error){ var m = String((error && error.message) || error || ''); throw (!navigator.onLine || /fetch|network|Load failed/i.test(m)) ? {code:'unavailable', message:m} : error; }
   function coll(t){
@@ -75,18 +100,40 @@
     user: { id: async function(){ return uid(); }, isOwner: async function(){ return true; } },
     downloads: { save: async function(o){ var b = o.data instanceof Blob ? o.data : new Blob([o.data]); var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = o.filename; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); return { status: 'saved' }; } }
   };
-  window.__mbClaude = { use: function(n){ return Promise.resolve(api[n] || null); } };
+  window.__mbClaude = { use: async function(n){ if (n === 'downloads') return api.downloads; if (n !== 'db' && n !== 'user') return null; return (await connect()) ? api[n] : null; } };
 })();
 </script>
 <style>
-/* Inside My Desk: fill the space, no phone frame */
-.embed .app #root{max-width:none;width:100%;height:100%;border-radius:0;box-shadow:none}
-.embed .desk #root{box-sizing:border-box;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)}
+/* My Book as an app of its own: full window, the page itself scrolls, bars float over the content */
+@view-transition{navigation:auto}
+html.embed{--st:var(--sat,env(safe-area-inset-top,0px));--sb:var(--sab,env(safe-area-inset-bottom,0px));--hh:calc(max(10px,var(--st)) + 54px);background:var(--bg)}
+.embed body.app{background:var(--bg)}
+.embed body.wide0{height:auto;min-height:100%}
+.embed .app #root{max-width:none;width:100%;border-radius:0;box-shadow:none}
+.embed .wide0 #root{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+.embed .wide0 #scroll{overflow-y:visible;overflow-x:clip}
+.embed .app.wide0 #root{display:block}
+.embed .app.wide0 #scroll{padding-bottom:calc(76px + max(8px,var(--sb)))}
+.embed .app.wide0 .apphead{position:fixed;top:0;left:0;right:0;z-index:6;border-bottom:1px solid transparent;transition:background .2s,border-color .2s}
+.embed.scr .app.wide0 .apphead{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-bottom-color:var(--rule)}
+.embed .app.wide0 #nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.embed .app.wide0:not(.reading) #main{padding-top:var(--hh)}
+.embed .app.wide0:not(.reading) :is(#main>.hero:first-child,#main>:first-child>.hero:first-child,#main>.pm){margin-top:calc(-1*var(--hh));padding-top:var(--hh)}
+.embed .app.wide0:not(.reading) :is(.ntb,.ced .bb){top:var(--hh)}
+.embed .wide0 .pm{min-height:100vh;min-height:100dvh}
+.embed .app.wide0 .pm{min-height:calc(100dvh - 76px - max(8px,var(--sb)))}
+.embed .desk.wide0 #nav{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;padding-top:calc(22px + var(--st));padding-bottom:calc(22px + var(--sb))}
+.embed .desk.wide0:not(.reading) #main{padding-top:var(--st)}
+.embed .desk.wide0:not(.reading) .hero:is(#main>:first-child,#main>:first-child>:first-child){margin-top:calc(-1*var(--st));padding-top:var(--st)}
+.embed .desk.wide0:not(.reading) #main:has(>.pm){padding-top:0}
+.embed #drawer{position:fixed}
+.embed:has(.dr){overflow:hidden}
 .dr .todesk{color:var(--link);font-weight:500}
 .app #nav .todesk{display:none}
 .embed .desk #nav .todesk{color:var(--link);flex:none}
-@media(max-width:1180px){.embed .desk.wide0 #nav .todesk.todesk{flex-direction:column;gap:0;min-height:56px}.embed .desk.wide0 #nav .todesk.todesk:not(.x) span{display:block;font-size:13px}}
+@media(max-width:900px){.embed .desk.wide0 #nav .todesk.todesk{flex-direction:column;gap:0;min-height:56px}.embed .desk.wide0 #nav .todesk.todesk:not(.x) span{display:block;font-size:13px}}
 </style>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="My Book"><meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#14171e">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
 <style>
 /* Metro map idea: every job is a line, every stage a stop. Pale tints of each line colour, dark text, light type. */
@@ -134,7 +181,7 @@ input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px so
 .app #nav .add{order:0;width:56px;height:56px;border-radius:50%;margin:auto}.app #nav .add span{display:none}
 .app #nav [data-go=prep],.app #nav [data-go=notes]{order:1}
 @media(min-width:520px){.app #root{height:min(900px,calc(100% - 32px));width:430px;border-radius:44px;box-shadow:0 0 0 8px light-dark(#fff,#262a34),0 20px 50px #2b2f3a22}}
-@media(max-width:900px){.desk.wide0 #root{grid-template-columns:88px minmax(0,1fr)}.desk.wide0 #nav{padding:18px 10px}.desk.wide0 #nav button:not(.tog button) span,.desk.wide0 .logo span,.desk.wide0 #sync{display:none}.desk.wide0 #nav button{justify-content:center;padding:0}.desk.wide0 .tog{flex-direction:column}.desk.wide0 .tog button{font-size:13px;padding:0!important}}@media(max-width:1180px){.embed .desk.wide0 #root{grid-template-columns:88px minmax(0,1fr)}.embed .desk.wide0 #nav{padding:18px 10px}.embed .desk.wide0 #nav button:not(.tog button) span,.embed .desk.wide0 .logo span,.embed .desk.wide0 #sync{display:none}.embed .desk.wide0 #nav button{justify-content:center;padding:0}.embed .desk.wide0 .tog{flex-direction:column}.embed .desk.wide0 .tog button{font-size:13px;padding:0!important}}
+@media(max-width:900px){.desk.wide0 #root{grid-template-columns:88px minmax(0,1fr)}.desk.wide0 #nav{padding:18px 10px}.desk.wide0 #nav button:not(.tog button) span,.desk.wide0 .logo span,.desk.wide0 #sync{display:none}.desk.wide0 #nav button{justify-content:center;padding:0}.desk.wide0 .tog{flex-direction:column}.desk.wide0 .tog button{font-size:13px;padding:0!important}}
 .app #nav :is([data-go=resumes],[data-go=assignments],[data-go=contacts],[data-go=saved],[data-go=setup]){display:none}.mbtn{width:44px;height:44px;display:grid;place-items:center}.nt p{margin-bottom:.5em}.nt img{max-width:100%}.nt table{border-collapse:collapse}.nt td,.nt th{border:1px solid var(--rule);padding:6px}
 .pad{padding:28px 32px;max-width:1160px;margin:auto}.app .pad{padding:22px 16px}
 </style>
@@ -260,9 +307,15 @@ async function send(id){const x=tm[id];if(!x)return;if(busy[id]){x.h=setTimeout(
  if(!root)return sync();busy[id]=1;try{await root.collection(x.t).doc(id).set(JSON.parse(JSON.stringify(x.o)));sync()}catch(e){sync("Not saved. Retrying");if(!tm[id])tm[id]={...x,h:setTimeout(()=>send(id),4000)}}delete busy[id]}
 const flush=()=>Object.keys(tm).forEach(id=>{clearTimeout(tm[id].h);send(id)});addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>document.hidden&&flush());
 async function drop(t,o){S[t]=S[t].filter(x=>x!==o);clearTimeout((tm[o.id]||{}).h);delete tm[o.id];let b=by("settings","tomb");if(!b)S.settings.push(b={id:"tomb",ids:[]});b.ids=[...(b.ids||[]),t+":"+o.id];put("settings",b);try{root&&await root.collection(t).doc(o.id).delete()}catch(e){}}
+const keepLocal=()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+async function flushBook(ms){keepLocal();for(const id in tm){clearTimeout(tm[id].h);send(id)}const end=Date.now()+ms;while(root&&Date.now()<end&&(Object.keys(tm).length||Object.keys(busy).length))await new Promise(r=>setTimeout(r,40))}
+if(window.__mbTop){addEventListener("pagehide",()=>{flushBook(0)});document.addEventListener("visibilitychange",()=>{if(document.hidden)flushBook(0)});
+ addEventListener("online",()=>{if(!root&&ready){keepLocal();load()}});
+ addEventListener("pageshow",e=>{if(e.persisted){keepLocal();load()}});}
+function early(){if(!window.__mbTop||!window.__mbUser)return;try{const L=JSON.parse(localStorage.getItem(KEY)||"null");if(!L)return;const dead=new Set((((L.settings||[]).find(x=>x.id==="tomb")||{}).ids)||[]);for(const t in S)if(Array.isArray(L[t]))S[t]=L[t].filter(o=>o&&o.id&&!dead.has(t+":"+o.id));ready=true;draw()}catch(e){}}
 async function load(){
  try{const [db,u]=await Promise.all([(window.__mbClaude||claude).use("db"),(window.__mbClaude||claude).use("user")]);const id=db&&u&&await u.id();
-  if(id){const r=db.doc("data/users/"+id+"/desk"),T=Object.keys(S),all=async t=>{const c=r.collection(t);try{return (await c.get()).docs}catch(e){if(e&&e.code==="revoked")throw e;console.warn("Reading "+t+" in parts",e);const out=[],seen=new Set();let last=-1;for(let k=0;k<400;k++){const s=await c.where("createdAt",">",last).orderBy("createdAt").limit(3).get();s.docs.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);out.push(d)}});if(s.size<3)break;last=s.docs[s.size-1].data().createdAt}return out}},sn=[];for(const t of T)sn.push(await all(t));T.forEach((t,i)=>S[t]=sn[i].map(d=>JSON.parse(JSON.stringify(d.data()))));root=r}
+  if(id){const r=db.doc("data/users/"+id+"/desk"),T=Object.keys(S),all=async t=>{const c=r.collection(t);try{return (await c.get()).docs}catch(e){if(e&&e.code==="revoked")throw e;console.warn("Reading "+t+" in parts",e);const out=[],seen=new Set();let last=-1;for(let k=0;k<400;k++){const s=await c.where("createdAt",">",last).orderBy("createdAt").limit(3).get();s.docs.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);out.push(d)}});if(s.size<3)break;last=s.docs[s.size-1].data().createdAt}return out}},sn=[];if(window.__mbTop)sn.push(...await Promise.all(T.map(all)));else for(const t of T)sn.push(await all(t));if(window.__mbTop)keepLocal();T.forEach((t,i)=>S[t]=sn[i].map(d=>JSON.parse(JSON.stringify(d.data()))));root=r}
   else throw 0}catch(e){console.warn("Working from this browser",e)}
  const dead=new Set((by("settings","tomb")||{}).ids||[]),late=[];
  for(const k of [KEY,"interview-desk.v1"]){let L=null;try{L=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}if(!L)continue;((L.settings||[]).find(x=>x.id==="tomb")||{ids:[]}).ids.forEach(x=>dead.add(x));
@@ -657,10 +710,10 @@ function noteRd(n){const x=mdR(nmd(n)),p=pref(),L=allNotes(),nx=L[L.indexOf(n)+1
  return `<div class="rtop"><button data-a="go" data-go="notes">All notes</button>${T.length>1?`<button class="cbtn" data-a="rm" data-k="c" aria-expanded="${UI.rm==="c"}">Contents</button>`:""}<button data-a="rm" data-k="t" aria-expanded="${UI.rm==="t"}" aria-label="Text size and font">Aa</button><button data-a="ned">Edit</button><span class="rln"><i id="rbar"></i></span>${UI.rm==="t"?`<div class="rpop">${rdOpts()}</div>`:UI.rm==="c"?`<div class="rpop c">${con}</div>`:""}</div>
  <div class="rd2" style="--rs:${+p.size||19}px"><div class="rcon">${T.length>1?con:""}</div><article><header class="rhead"><h1>${esc(n.title||"Untitled note")}</h1><p class="mute" style="margin-top:12px">${[esc(tname(n)),mins(n),n.read?"studied "+(n.read===day()?"today":fmt(n.read)):""].filter(Boolean).join(" · ")}</p></header><div class="rdr${(p.font||"serif")==="serif"?" serif":""}">${x.h||`<p class="mute">Nothing written yet.</p><p><button class="btn go" data-a="ned">Start writing</button></p>`}</div>
  <footer class="rend">${x.h?`<button class="btn go" data-a="studied">${n.read===day()?"Studied today. Undo":"Mark as studied"}</button>`:""}${nx?`<button class="rnx" data-a="nopen" data-id="${esc(nx.id)}"><small class="mute">Next note</small><b>${esc(nx.title||"Untitled note")}</b></button>`:""}</footer></article></div>`}
-const frac=()=>{const s=$("#scroll"),h=s.scrollHeight-s.clientHeight;return h>40?Math.min(1,s.scrollTop/h):0};
-function mark(){const b=$("#rbar");if(!b)return;b.style.width=frac()*100+"%";const H=[...document.querySelectorAll(".rdr [id^=h-]")],top=$("#scroll").getBoundingClientRect().top+130;let a=-1;H.forEach((h,i)=>{if(h.getBoundingClientRect().top<top)a=i});document.querySelectorAll(".rcon button").forEach((x,i)=>i===a?x.setAttribute("aria-current","true"):x.removeAttribute("aria-current"))}
+const SC=()=>document.body.classList.contains("wide0")?document.scrollingElement:document.getElementById("scroll");const frac=()=>{const s=SC(),h=s.scrollHeight-s.clientHeight;return h>40?Math.min(1,s.scrollTop/h):0};
+function mark(){const b=$("#rbar");if(!b)return;b.style.width=frac()*100+"%";const H=[...document.querySelectorAll(".rdr [id^=h-]")],top=(SC()===document.scrollingElement?0:SC().getBoundingClientRect().top)+130;let a=-1;H.forEach((h,i)=>{if(h.getBoundingClientRect().top<top)a=i});document.querySelectorAll(".rcon button").forEach((x,i)=>i===a?x.setAttribute("aria-current","true"):x.removeAttribute("aria-current"))}
 let rq=0,rt=0;function onRead(){const n=rdg();if(!n||UI.pm)return;if(!rq)rq=requestAnimationFrame(()=>{rq=0;mark()});clearTimeout(rt);const id=n.id,f=frac();rt=setTimeout(()=>{if(R.id===id&&!UI.ned&&Math.abs(posOf(n)-f)>.01)setRd({...(R.v==="notes"?{last:id}:{}),pos:{...(pref().pos||{}),[id]:Math.round(f*1000)/1000}})},900)}
-function rdPos(){const n=ready&&rdg();if(!n)return;const p=posOf(n),s=$("#scroll");if(p>.02&&p<.97)s.scrollTop=p*(s.scrollHeight-s.clientHeight);mark()}
+function rdPos(){const n=ready&&rdg();if(!n)return;const p=posOf(n),s=SC();if(p>.02&&p<.97)s.scrollTop=p*(s.scrollHeight-s.clientHeight);mark()}
 /* an assignment with text opens as a reading page; Edit shows its form */
 function asgRd(o){const x=mdR(o.text),p=pref(),T=x.toc.filter(t=>t[1]),con=T.map(([v,t],i)=>`<button data-a="toc" data-i="${i}"${v>2?' class="h3"':""}>${esc(t)}</button>`).join("");
  return `<div class="rtop"><button data-a="go" data-go="assignments">All assignments</button>${T.length>1?`<button class="cbtn" data-a="rm" data-k="c" aria-expanded="${UI.rm==="c"}">Contents</button>`:""}<button data-a="rm" data-k="t" aria-expanded="${UI.rm==="t"}" aria-label="Text size and font">Aa</button><button data-a="ned">Edit</button><span class="rln"><i id="rbar"></i></span>${UI.rm==="t"?`<div class="rpop">${rdOpts()}</div>`:UI.rm==="c"?`<div class="rpop c">${con}</div>`:""}</div>
@@ -690,7 +743,7 @@ async function arrange(){const n=by("notes",R.id),old=nmd(n);if(wds(old)<15)retu
 function setMode(m){mode=m;try{localStorage.setItem(KEY+".mode",m)}catch(e){}size();draw()}
 function size(){const w=innerWidth,z=mode==="desk"&&w<700?w/1080:1;document.body.className=mode+(z===1?" wide0":"")+(rdg()?" reading":"");const r=$("#root");r.style.zoom=z;r.style.width=z===1?"":"1080px";r.style.height=z===1?"":innerHeight/z+"px"}
 const NAV=[["home","Home"],["jobs","Jobs"],["prep","Practice"],["notes","Notes"],["resumes","CVs"],["assignments","Assignments"],["contacts","Recruiters"],["saved","Saved prep"]],nb=([k,l])=>`<button data-a="go" data-go="${k}"${R.v===k?' aria-current="page"':""}>${ic(k)}<span>${l}</span></button>`;
-function draw(keep){const f=document.activeElement,fid=keep!==0&&f&&f.id,ss=fid&&f.selectionStart,sc=$("#scroll"),y=sc.scrollTop;
+function draw(keep){const f=document.activeElement,fid=keep!==0&&f&&f.id,ss=fid&&f.selectionStart,sc=SC(),y=sc.scrollTop;
  $("#gearA").innerHTML=ic("setup");$("#drawer").hidden=!UI.menu;$("#drawer").innerHTML=UI.menu?`<button class="shade" data-a="menu" aria-label="Close menu"></button><div class="dr" role="dialog" aria-label="Menu"><b>My Book</b>${NAV.map(nb).join("")}<hr>${nb(["setup","Settings"])}${window.MYBOOK_EMBED?`<hr><button class="todesk" data-a="tomydesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My Desk</span></button>`:""}</div>`:"";document.body.classList.toggle("reading",!!rdg());$("#nav").innerHTML=`<b class="logo"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 26h8l8-18h8" fill="none" stroke="var(--blue)" stroke-width="4"/><circle cx="17" cy="17" r="6" fill="var(--now)" stroke="var(--blue)" stroke-width="3"/></svg><span>My Book</span></b>${NAV.map(nb).join("")}<button class="add" data-a="add" aria-label="Add a job">${ic("add")}<span>Add a job</span></button><p id="sync" class="mute"></p>${nb(["setup","Settings"])}${window.MYBOOK_EMBED?`<button class="todesk" data-a="tomydesk" title="Back to My Desk" aria-label="Back to My Desk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My Desk</span></button>`:""}`;
  const nt=R.v==="notes"&&R.id&&by("notes",R.id),j=R.v==="jobs"&&R.id&&by("jobs",R.id),q=R.v==="prep"&&R.id&&by("questions",R.id),c=R.v==="resumes"&&R.id&&by("resumes",R.id);
  $("#main").style.height=UI.pm?"100%":"";$("#main").innerHTML=!ready?`<p class="pad mute">Loading your jobs</p>`:UI.pm?pract():nt?(UI.ned?noteEd(nt):noteRd(nt)):j?job(j):q?quest(q):c?cvEd(c):({home,jobs,prep,resumes,notes,setup}[R.v]||other)();
@@ -700,7 +753,7 @@ function route(){const m=location.hash.slice(1).match(/^(home|jobs|prep|resumes|
 function toast(m,u){undo=u;$("#toast").innerHTML=`<span>${esc(m)}</span>${u?'<button data-a="undo">Undo</button>':""}`;$("#toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("#toast").classList.remove("on"),6000)}
 function dlg(h){$("#dlg").innerHTML=h;$("#dlg").showModal()}
 const cur=()=>by("jobs",R.id),A={
- go:e=>{const v=e.dataset.go;if(v==="setup"){if(R.v==="setup"){const p=UI.back||{v:"home"};UI.back=null;return go(p.v,p.id)}UI.back={v:R.v,id:R.id}}if(v==="prep"){UI.ps=null;UI.flat=0;UI.qf="All"}go(v)},tomydesk:()=>{UI.menu=0;draw();try{window.parent.go("today")}catch(e){}},mode:e=>setMode(e.dataset.k),job:e=>go("jobs",e.dataset.id),q:e=>go("prep",e.dataset.id),undo:()=>{undo&&undo();undo=null;$("#toast").classList.remove("on")},
+ go:e=>{const v=e.dataset.go;if(v==="setup"){if(R.v==="setup"){const p=UI.back||{v:"home"};UI.back=null;return go(p.v,p.id)}UI.back={v:R.v,id:R.id}}if(v==="prep"){UI.ps=null;UI.flat=0;UI.qf="All"}go(v)},tomydesk:async()=>{UI.menu=0;draw();if(window.__mbTop){await flushBook(2500);location.href="./#today"}else try{window.parent.go("today")}catch(e){}},mode:e=>setMode(e.dataset.k),job:e=>go("jobs",e.dataset.id),q:e=>go("prep",e.dataset.id),undo:()=>{undo&&undo();undo=null;$("#toast").classList.remove("on")},
  jf:e=>{UI.f=e.dataset.k;draw()},qf:e=>{UI.qf=e.dataset.k;draw()},qv:e=>{UI.qv=e.dataset.k;draw()},
  sel:e=>{UI.sel=mode==="app"&&UI.sel===e.dataset.k?"none":e.dataset.k;draw()},move:e=>move(cur(),e.dataset.k),
  skip:e=>{const s=stepOf(cur(),e.dataset.k);s.skip=!s.skip;put("jobs",cur());draw()},
@@ -784,13 +837,13 @@ document.addEventListener("change",async e=>{const t=e.target,f=t.files&&t.files
  if(t.id==="n-pic"){toast("Adding the picture");try{const a=await (window.__mbClaude||claude).use("assets");if(!a)throw new Error("Pictures in notes are not available in this version yet.");const x=await a.upload(f);$("#n-md").focus();document.execCommand("insertText",false,`\n![${f.name.replace(/[\[\]()]/g,"")}](/_blob/${x.id})\n`);toast("Picture added")}catch(x){toast((x&&x.message)||"The picture couldn't be added.")}return}
  if(t.id==="m-file"){const o=mo();toast("Adding the file");try{const a=await (window.__mbClaude||claude).use("assets");if(a){const x=await a.upload(f);(o.files=o.files||[]).push({fid:nid(),name:f.name,size:f.size,type:f.type,at:Date.now(),store:"asset",assetId:x.id})}else{if(!root)throw new Error("Sign in to My Desk to add files.");if(f.size>8e6)throw new Error("Files up to 8 MB can be added.");const b64=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(String(rd.result).split(",")[1]);rd.onerror=no;rd.readAsDataURL(f)}),fid=nid(),CH=300000,n=Math.ceil(b64.length/CH);for(let i=0;i<n;i++)await root.collection("filechunks").doc(fid+"-"+i).set({b64:b64.slice(i*CH,(i+1)*CH)});(o.files=o.files||[]).push({fid,name:f.name,size:f.size,type:f.type,at:Date.now(),store:"chunks",chunks:n})}put("assignments",o);draw();toast("File added")}catch(x){toast((x&&x.message)||"The file couldn't be added.")}}
  if(t.id==="bk-file"){try{const d=JSON.parse(await f.text());let n=0;for(const k in S)for(const o of Array.isArray(d[k])?d[k]:[]){if(!o||!o.id||o.id==="tomb")continue;const c=by(k,o.id);if(c&&(c.updatedAt||0)>=(o.updatedAt||0))continue;if(c)S[k][S[k].indexOf(c)]=o;else S[k].push(o);const b=by("settings","tomb");if(b&&(b.ids||[]).includes(k+":"+o.id)){b.ids=b.ids.filter(x=>x!==k+":"+o.id);tm.tomb={t:"settings",o:b};send("tomb")}tm[o.id]={t:k,o};send(o.id);n++}draw();toast(n?`Restored ${n} items`:"Everything in that file is already here")}catch(x){toast("That isn't a My Book backup.")}}});
-$("#scroll").addEventListener("scroll",onRead,{passive:true});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(UI.menu){UI.menu=0;return draw()}if(UI.rm){UI.rm=0;return draw()}}if(!rdg()||/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const s=$("#scroll"),d=e.key===" "?(e.shiftKey?-1:1):e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();s.scrollBy({top:d*s.clientHeight*.85,behavior:calm()?"auto":"smooth"})}});
+document.getElementById("scroll").addEventListener("scroll",onRead,{passive:true});addEventListener("scroll",()=>{document.documentElement.classList.toggle("scr",SC().scrollTop>6);onRead()},{passive:true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(UI.menu){UI.menu=0;return draw()}if(UI.rm){UI.rm=0;return draw()}}if(!rdg()||/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const s=SC(),d=e.key===" "?(e.shiftKey?-1:1):e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();s.scrollBy({top:d*s.clientHeight*.85,behavior:calm()?"auto":"smooth"})}});
 addEventListener("hashchange",route);addEventListener("resize",()=>{size();paper()});
 let sv="";try{sv=localStorage.getItem(KEY+".mode")}catch(e){}mode=sv||(innerWidth<700?"app":"desk");size();
 {const m=location.hash.slice(1).match(/^(home|jobs|prep|resumes|notes|assignments|contacts|saved|setup)(?:-(.+))?$/);if(m)R={v:m[1],id:m[2]||null}}
 try{wear(JSON.parse(localStorage.getItem(LK)||"{}"))}catch(e){}
-draw();load();try{(window.__mbClaude||claude).use("sample").then(x=>{ai=x;if(UI.ned)draw()}).catch(()=>{})}catch(e){}try{(window.__mbClaude||claude).use("downloads").then(d=>dlf=d).catch(()=>{})}catch(e){}
+draw();early();load();try{(window.__mbClaude||claude).use("sample").then(x=>{ai=x;if(UI.ned)draw()}).catch(()=>{})}catch(e){}try{(window.__mbClaude||claude).use("downloads").then(d=>dlf=d).catch(()=>{})}catch(e){}
 }
 </script>
 </body>

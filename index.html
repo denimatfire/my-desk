@@ -924,12 +924,12 @@ body.locked{overflow:hidden}
 .auth-links{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
 .steps{padding-left:22px;line-height:1.8} .steps li{margin-bottom:4px}
 @media (display-mode: standalone){ .tabbar{padding-bottom:max(env(safe-area-inset-bottom,0px),8px)} }
-/* My Book: its own page, kept loaded while you move around My Desk */
-#bookpane{flex:1;min-width:0;height:100vh;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));position:sticky;top:0}
+/* My Book is an app of its own (book.html). In the Claude version it fills the window in a frame */
+#bookpane{position:fixed;inset:0;z-index:30;background:var(--bg)}
 #bookpane iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
-body[data-view="mybook"] main{display:none}
+body[data-view="mybook"] :is(main,.side,.tabbar){display:none}
 html:has(body[data-view="mybook"]),body[data-view="mybook"]{overflow:hidden}
-@media (max-width:899px){ body[data-view="mybook"] .tabbar{display:none} #bookpane{position:fixed;inset:0;width:auto;height:auto;z-index:10} }
+@view-transition{navigation:auto}
 </style>
 </head>
 <body>
@@ -986,10 +986,11 @@ const MOBILE_TABS = ['today','tasks','pay','cal','more'];
 
 /* ---------- Version ---------- */
 // Bump APP_VERSION with every change. DATA_VERSION changes only when the saved data format changes.
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 const APP_DATE = '2026-12-25';
 const DATA_VERSION = 2;
 const CHANGELOG = [
+  ['2.3','2026-12-25',['My Book is now an app of its own: it fills the whole window with one menu, and My Desk is one tap away','On phones My Book reaches the very top of the screen and scrolls as smoothly as My Desk','My Book opens straight away from the copy on your device, then refreshes']],
   ['2.2','2026-12-25',['My Book: group practice questions into sections, and practise one section at a time','My Book: add several questions at once, one on each line','My Book: assignments open as a clean reading page, with an Edit button']],
   ['2.1.2','2026-12-25',['Updates arrive straight away: My Desk and My Book always load the same, newest version','My Book fills the whole screen on phones and tablets, with no blank strip at the top and its bottom bar fully visible']],
   ['2.1.1','2026-12-25',['My Book on a computer or tablet: My Desk is now in the My Book menu, so you can always get back','The left menu scrolls when the window is short, so every section can be reached']],
@@ -1441,7 +1442,11 @@ function alertCount(){ return dueItems().filter(inReminder).length; }
 let view = (location.hash||'').slice(1) || 'today';
 if (!VIEWS.some(v=>v.id===view)) view = 'today';
 const ui = { taskFilter:'open', taskType:'all', paySeg:'cards', wishSeg:'want', calMonth:null, calDay:today(), q:'' };
-function go(v){ view = v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); }
+const bookUrl = () => 'book.html?v=' + APP_VERSION;
+const bookAlone = () => !!SB.user && !window.claude;            // your own app: My Book opens as a page of its own
+function go(v){
+  if (v === 'mybook' && bookAlone()){ flushAll(); location.href = bookUrl(); return; }
+  view = v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); $('#main').focus({preventScroll:true}); window.scrollTo(0,0); }
 
 /* My Book lives in book.html. It opens inside My Desk and saves to the same place:
    your Supabase account in your own app, or your Claude account in the Claude version. */
@@ -1450,8 +1455,8 @@ function bookInsets(){
   const f = document.querySelector('#bookpane iframe'); if (!f) return;
   try{
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
-    document.body.appendChild(d); const c = getComputedStyle(d), full = innerWidth < 900, root = f.contentDocument.documentElement;
-    root.style.setProperty('--sat', full ? c.paddingTop : '0px'); root.style.setProperty('--sab', full ? c.paddingBottom : '0px'); d.remove();
+    document.body.appendChild(d); const c = getComputedStyle(d), root = f.contentDocument.documentElement;
+    root.style.setProperty('--sat', c.paddingTop); root.style.setProperty('--sab', c.paddingBottom); d.remove();
   }catch(e){}
 }
 addEventListener('resize', bookInsets);
@@ -1459,7 +1464,7 @@ function bookPane(){
   const pane = document.getElementById('bookpane'); if (!pane) return;
   const on = view === 'mybook'; pane.hidden = !on;
   if (on && !pane.firstChild && (!SB.client || SB.user)){
-    const f = document.createElement('iframe'); f.src = window.claude ? 'book.html' : 'book.html?v=' + APP_VERSION; f.title = 'My Book'; f.setAttribute('allow', 'clipboard-write');
+    const f = document.createElement('iframe'); f.src = window.claude ? 'book.html' : bookUrl(); f.title = 'My Book'; f.setAttribute('allow', 'clipboard-write');
     f.addEventListener('load', bookInsets); pane.appendChild(f);
   }
 }
@@ -1482,6 +1487,7 @@ function render(){
   document.body.dataset.view = view;
   $('#main').classList.toggle('wide', (view==='pay' && layoutOf('layoutPay')==='table') || (view==='wish' && layoutOf('layoutWish')==='table') || (view==='inv' && layoutOf('layoutInv')==='table'));
   if (view==='backup' && SB.user && !ui.pushChecking){ ui.pushChecking = true; pushState().then(st => { ui.pushChecking = false; if (st !== ui.pushSt){ ui.pushSt = st; const slot = document.getElementById('push-slot'); if (slot) slot.innerHTML = pushCard(st); } }); }
+  if (view==='mybook' && bookAlone()){ location.replace(bookUrl()); return; }
   bookPane();
   if (view==='mybook') return;
   const fn = { today:vToday, tasks:vTasks, pay:vPay, cal:vCal, wish:vWish, goals:vGoals, books:vBooks, quotes:vQuotes, inv:vInv, check:vCheck, act:vAct, vault:vVault, backup:vBackup }[view];

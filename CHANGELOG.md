@@ -2,6 +2,12 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.3 (2026-12-25)
+
+- My Book is now an app of its own: it fills the whole window with one menu, and My Desk is one tap away
+- On phones My Book reaches the very top of the screen and scrolls as smoothly as My Desk
+- My Book opens straight away from the copy on your device, then refreshes
+
 ## 2.2 (2026-12-25)
 
 - My Book: group practice questions into sections, and practise one section at a time
