@@ -2,6 +2,11 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.4 (2026-12-26)
+
+- My Book: each practice section has its own colour
+- My Book: changes made on another device appear while it is open, without a reload
+
 ## 2.3 (2026-12-25)
 
 - My Book is now an app of its own: it fills the whole window with one menu, and My Desk is one tap away
