@@ -16,6 +16,8 @@ A personal organiser that runs as an installable web app: tasks and follow-ups (
 |---|---|
 | `index.html` | The whole app |
 | `book.html` | My Book, opened from the My Book section and saving to the same account |
+| `stocks.html` | Stock Lab, opened from the Stock Lab section. Needs the one-time setup in `STOCKLAB.md` |
+| `supabase/stocklab/`, `supabase/functions/stocklab/` | Stock Lab's tables, daily timer and price function |
 | `book-fonts.json` | Open fonts (Carlito, Caladea, Liberation) for CV PDFs |
 | `config.js` | Your Supabase URL and publishable key (safe to publish) |
 | `manifest.webmanifest`, `icons/` | App name and icons for installing |

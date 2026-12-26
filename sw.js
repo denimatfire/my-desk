@@ -1,7 +1,7 @@
 /* My Desk service worker: offline app shell and phone notifications.
    Bump CACHE when you publish a new version so devices pick it up. */
-const CACHE = 'mydesk-2.4';
-const SHELL = ['./', 'index.html', 'book.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'mydesk-2.5';
+const SHELL = ['./', 'index.html', 'book.html', 'stocks.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
@@ -15,8 +15,8 @@ self.addEventListener('fetch', e => {
   if (/supabase\.co$/.test(url.hostname)) return;                 // your data: always live, never cached here
   const isPage = req.mode === 'navigate' || (url.origin === location.origin && /(\/|\.html|config\.js)$/.test(url.pathname));
   if (isPage){                                                      // network first, so updates arrive; cache when offline
-    const book = /book\.html$/.test(url.pathname);                  // My Book's page is kept under its own name
-    const key = book ? 'book.html' : req.mode === 'navigate' ? 'index.html' : req;
+    const book = (/(book|stocks)\.html$/.exec(url.pathname) || [])[0];   // My Book and Stock Lab are kept under their own names
+    const key = book ? book : req.mode === 'navigate' ? 'index.html' : req;
     e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; })
       .catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || (book ? r : caches.match('./')))));
     return;

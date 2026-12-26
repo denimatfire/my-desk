@@ -2,6 +2,11 @@
 
 All notable changes to My Desk. Newest first.
 
+## 2.5 (2026-12-26)
+
+- Stock Lab is now part of My Desk: watchlist, stock analysis, ideas log, portfolio and playbook, as an app of its own in the menu
+- Stock Lab uses the same sign-in as My Desk and saves to its own tables in your database
+
 ## 2.4 (2026-12-26)
 
 - My Book: each practice section has its own colour
